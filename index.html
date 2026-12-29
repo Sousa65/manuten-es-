@@ -2,8 +2,8 @@
 <html lang="pt-BR"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Caderno de Manutenções</title>
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e78">
+<title>Date Refrigeração</title><meta name="apple-mobile-web-app-title" content="Date Refrig.">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#063a7a">
 <meta name="claude:search" content="Um app em português para registrar serviços de manutenção já feitos, com data, local, responsável, valor e situação de pagamento. Permite buscar, filtrar, editar e copiar tudo como planilha.">
 <style>
 :root{--bg:#eef2f3;--card:#fff;--tx:#14262d;--mut:#566a72;--ln:#c9d4d8;--ac:#0b6e78;--on:#fff;--warn:#a85100;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -23,13 +23,19 @@ article{border-left-color:#1a7f37}article.pend{border-left-color:#c62828}
 small{color:var(--mut)}article button{width:auto;padding:.3rem .7rem;margin-top:.4rem}
 article{cursor:pointer}article:not(.open)>.det,article:not(.open)>button{display:none}dt{color:var(--mut);font-size:.8rem;margin-top:.5rem}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 [hidden]{display:none!important}
+body{font-size:18px}:root{--ac:#0a62c9;--bg:#eef4fb}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ac:#62b0ff;--bg:#0c1622}}
+header{background:linear-gradient(135deg,#063a7a,#0a72d6);color:#fff;border-radius:20px;padding:1.1rem;margin-bottom:.4rem}header h1{margin:0;font-size:1.45rem}header p{margin:.2rem 0 0}
+input,select,textarea,button{border-radius:14px;min-height:48px}#novo{font-size:1.15rem;min-height:56px}
+article{border-radius:16px;border-left-width:7px;padding:1rem;margin:.7rem 0;box-shadow:0 2px 8px #0002}
+#avisos{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.6rem 0}#avisos div{background:var(--card);border-radius:14px;padding:.6rem;text-align:center}#avisos b{display:block;font-size:1.6rem;color:var(--ac)}#avisos span{font-size:.78rem}
 </style></head><body><main>
-<h1>Caderno de Manutenções</h1>
+<header><h1>❄️ Date Refrigeração</h1><p>Ar-condicionado e geladeira</p></header>
 <small id="st">Carregando…</small>
 <div class="r"><button class="p" id="novo" disabled>Novo serviço</button></div>
 <form id="f" hidden>
 <label>Serviço feito<input name="servico" required></label>
-<div class="r"><label>Data<input name="data" type="date" required></label><label>Tipo<select name="tipo"><option>Elétrica<option>Hidráulica<option>Pintura<option>Ar-condicionado<option>Alvenaria<option>Veículo<option>Equipamento<option>Outros</select></label></div>
+<div class="r"><label>Data<input name="data" type="date" required></label><label>Tipo<select name="tipo"><option>Ar-condicionado: manutenção<option>Ar-condicionado: limpeza<option>Ar-condicionado: instalação<option>Carga de gás<option>Geladeira<option>Freezer<option>Outros</select></label></div>
 <label>Local ou cliente<input name="local"></label>
 <label>Quem fez<input name="quem"></label>
 <div class="r"><label>Valor (R$)<input name="valor" type="number" step="0.01" min="0" inputmode="decimal"></label><label>Pagamento<select name="pag"><option>Pago<option>Pendente</select></label></div>
@@ -37,6 +43,7 @@ article{cursor:pointer}article:not(.open)>.det,article:not(.open)>button{display
 <label>Observações<textarea name="obs" rows="2"></textarea></label>
 <div class="r"><button type="button" id="canc">Cancelar</button><button class="p">Salvar serviço</button></div>
 </form>
+<section id="avisos" aria-live="polite"></section>
 <input id="q" type="search" placeholder="Buscar serviço, local, pessoa…" aria-label="Buscar">
 <div class="r"><select id="ft" aria-label="Filtrar por tipo"></select></div>
 <input type="hidden" id="fp"><div class="r" id="abas"><button type="button" data-v="" aria-pressed="true">Todos</button><button type="button" data-v="Pago" aria-pressed="false">Pagos</button><button type="button" data-v="Pendente" aria-pressed="false">Pendentes</button></div>
@@ -56,7 +63,9 @@ $('ft').append(new Option('Todos os tipos',''),...[...f.tipo.options].map(o=>new
 const hoje=()=>new Date().toLocaleDateString('sv');
 const perto=i=>!!i.prox&&i.prox<=new Date(Date.now()+30*864e5).toLocaleDateString('sv');
 function vis(){const q=$('q').value.toLowerCase();return itens.filter(i=>(!$('rev').checked||perto(i))&&(!$('ft').value||i.tipo===$('ft').value)&&(!$('fp').value||i.pag===$('fp').value)&&[i.servico,i.local,i.quem,i.obs].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.data.localeCompare(a.data))}
-function draw(){const v=vis(),L=$('lista');L.textContent='';
+function avisos(){const P=$('avisos');P.textContent='';const pe=itens.filter(i=>i.pag==='Pendente'),ve=itens.filter(i=>i.prox&&i.prox<hoje()),pr=itens.filter(i=>perto(i)&&i.prox>=hoje());
+for(const [n,t] of [[pe.length,'a receber: '+brl(pe.reduce((s,i)=>s+(+i.valor||0),0))],[ve.length,'revisões vencidas'],[pr.length,'revisões em 30 dias']]){const d=el('div',null,P);el('b',n,d);el('span',t,d)}}
+function draw(){avisos();const v=vis(),L=$('lista');L.textContent='';
 $('tot').textContent=`${v.length} serviço(s). Total ${brl(v.reduce((s,i)=>s+(+i.valor||0),0))}, pendente ${brl(v.filter(i=>i.pag==='Pendente').reduce((s,i)=>s+(+i.valor||0),0))}. Neste mês ${brl(v.filter(i=>i.data.startsWith(hoje().slice(0,7))).reduce((s,i)=>s+(+i.valor||0),0))}`;
 if(!v.length)el('p',itens.length?'Nada encontrado com esse filtro.':'Toque em “Novo serviço” para registrar o primeiro.',L);
 for(const i of v){const a=el('article',null,L);if(i.pag==='Pendente')a.className='pend';
